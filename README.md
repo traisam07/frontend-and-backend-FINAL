@@ -13,6 +13,7 @@ behave, read `CLAUDE.md` and `docs/spec/`. For what changed most recently — in
 back-end/    Express 4 + Mongoose 6 on Node.  npm.   Port 3500.
 front-end/   SvelteKit 2 + Svelte 5 + Tailwind v4.   pnpm.  Static SPA.
 scripts/     run-demo.sh, which brings both up behind two Cloudflare tunnels.
+front-end(Viet Hai)/  Viet Hai's working copy of front-end/ with a shift handover sheet. pnpm.
 docs/        the specification, the open-questions register, the lessons log.
 ```
 
@@ -255,6 +256,20 @@ Do not hand-edit these; run the generator.
 
 `build-tokens.mjs` fails the build if any colour pair drops below its contrast floor. That is the
 point of it.
+
+---
+
+## `front-end(Viet Hai)/`
+
+A standalone copy of `front-end/` with one added screen, a printable shift handover sheet at
+`/patients/handover` (link in the header). Install and run it exactly like `front-end/`, from
+inside its own folder, and quote the name because it has a space and brackets:
+
+```bash
+cd "front-end(Viet Hai)" && pnpm install && pnpm dev
+```
+
+What changed and why is in `CLAUDE.md` section 11.
 
 ---
 

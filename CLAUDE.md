@@ -34,6 +34,7 @@ scripts/               run-demo.sh — the whole stack behind two Cloudflare tun
                        neither. Re-run it after every update; `.demo-logs/` is its scratch output
 back-end/              A REAL, SEPARATE **npm** PROJECT. Repaired 2026-08-16 — see below.
 front-end/             THE pnpm SVELTEKIT APP. Scaffolded 2026-08-16. A sibling of back-end/.
+front-end(Viet Hai)/   Viet Hai's working copy of front-end/, added 2026-12-19. Section 11.
 ```
 
 **Status as of 2026-08-16 — both projects are built and running.** The frontend is scaffolded at
@@ -540,3 +541,84 @@ These six are the entire roster in `.claude/agents/`. There is no `clinical-ui-r
 - [ ] Keyboard reachable, `:focus-visible` two-ring indicator present, 44×44 target floor for primary clinical actions, no dragging.
 - [ ] `pnpm check` clean, `pnpm test` green, and a test exists for each section-5 rule this change could break.
 - [ ] Every gap encountered is a row in `docs/spec/open-questions.md`, not a silent default.
+
+## 11. `front-end(Viet Hai)/`: Viet Hai's working copy
+
+Added 2026-12-19. It is a full, standalone copy of `front-end/` taken at commit `eabb5e9`, plus one
+new feature. It exists so new work can be tried without touching the team's `front-end/`. Treat
+`front-end/` as the shipped app and this folder as a branch that lives in a folder.
+
+**Same rules, same commands.** Everything in sections 2, 4, 5, 9 and 10 applies here unchanged. It
+is its own pnpm project with its own lockfile and its own `node_modules/`, so run every command from
+inside it. The folder name has a space and brackets, so quote it in a shell:
+
+```bash
+cd "front-end(Viet Hai)"
+pnpm install
+pnpm dev          # fixtures by default; copy .env.example to .env for the live pipeline
+pnpm check && pnpm lint && pnpm test
+```
+
+`scripts/run-demo.sh` still starts `front-end/`, not this folder. Do not point the demo at this copy
+without telling the team, because the demo URL is what the team shows.
+
+### 11.1 What differs from `front-end/`
+
+| File | Change |
+|---|---|
+| `src/lib/domain/handover.ts` | New. Groups the board projection into risk-band sections. Pure, self-declaring. |
+| `src/lib/domain/handover.test.ts` | New. 8 tests: every band present, S-05 never folded into Low, every patient exactly once, board order kept inside a band, local marks flagged, no field changed, summary counts. |
+| `src/routes/patients/handover/+page.ts` | New. Same load as `/patients`, same source selector, same U-21 error. |
+| `src/routes/patients/handover/+page.svelte` | New. The handover sheet (11.2). |
+| `src/lib/components/AppHeader.svelte` | A `Shift handover` link beside the logo, and `print:hidden` on the header. |
+
+Nothing else differs. To compare: `diff -rq front-end "front-end(Viet Hai)" -x node_modules -x .svelte-kit`.
+
+### 11.2 The shift handover sheet, `/patients/handover`
+
+`[HARNESS]`: harness-defined, pending design confirmation. The handoff names no handover screen.
+
+One page lists every loaded patient, grouped by risk band (Critical, High, Medium, Low, then
+`Risk level unavailable`). Inside a band the order is the board's order from `rankPatients`. Each
+row shows patient id and bed, review chip, risk chip with score, data sufficiency, latest reading
+time, readings held at this level, and primary driver. A unit summary line sits above the bands.
+`Print handover sheet` calls `window.print()`; the print layout is A4 landscape and adds a blank
+`Handover notes` column for writing on during the handover conversation.
+
+It invents no value. Every clinical slot is rendered by the component that already owns its
+literal (`RiskChip`, `ReviewChip`, `InsufficientChip`, `AbsoluteTime`). The page itself owns only
+the U-22 and S-38 literals, copied verbatim from `docs/spec/ui-states.md`, and the F-4 string.
+
+Decisions made for paper, each harness-defined pending design confirmation:
+
+- **No relative age is printed.** `AbsoluteTime` is called with `showRelative={false}` and
+  `alwaysDate`. A sheet read two hours later would otherwise say "(13 min ago)" about a value that
+  is not 13 minutes old. Rule 15 still holds: the absolute time is always there.
+- **The sheet states when it was prepared** and says it is a snapshot. The prepared time follows the
+  arrival of the patient list, not the ticking clock.
+- **A local `Mark as reviewed` prints as `Reviewed` plus the G-08 literal**
+  `Marked locally in this session — not saved to the record`, so paper never claims a save (rule 10).
+- **Empty bands print a count of 0**, and an empty list prints a sentence saying that is not a
+  statement that nobody is at risk.
+- **Print scaling** is a `<style>` in `<svelte:head>` that sets `@page` and steps the root font size
+  to 75%, so chips shrink without their classes changing. It only exists while the route is mounted.
+- **Band tables size their own columns.** A fixed layout made the nowrap timestamp spill into the
+  next column and clipped `Review status unavailable`, so columns may not line up exactly between
+  bands.
+
+The route is a static segment under `/patients`, so it shares that subtree's `ReviewLog` and
+SvelteKit matches it before `[patientId]`. A patient whose id is literally `handover` would be
+shadowed; no source in this repository produces one.
+
+### 11.3 Known gaps
+
+- **`.claude/` is not in this repository.** Sections 3, 8 and 19 point at `.claude/skills/**` and
+  `.claude/agents/**`, which were not pushed. So `src/declaration-register.test.ts` fails in BOTH
+  front-end folders (89 tests in `front-end/`, 92 here: the same 89 plus one per new module). When
+  `.claude/` is restored, add these rows to the register in `.claude/skills/bootstrap/SKILL.md`
+  section 4, each naming the file itself as its declaring file: `src/lib/domain/handover.ts`,
+  `src/routes/patients/handover/+page.ts`, `src/routes/patients/handover/+page.svelte`.
+- **No Playwright spec yet** for `/patients/handover`. The unit tests cover the grouping; an e2e
+  spec should assert the link, the five headings, and that printing hides the header.
+- **Not yet reviewed** by the agents in section 8 or by design.
+
